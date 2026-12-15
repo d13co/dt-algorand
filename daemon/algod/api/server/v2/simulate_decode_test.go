@@ -75,7 +75,7 @@ func TestSimulateRequestListsFields(t *testing.T) {
 func simulateTestTxns() []transactions.SignedTxn {
 	var a, b basics.Address
 	a[0], b[0] = 1, 2
-	msig := crypto.MultisigSig{Version: 1, Threshold: 1, Subsigs: []crypto.MultisigSubsig{{Key: crypto.PublicKey{1}}, {Key: crypto.PublicKey{2}, Sig: crypto.Signature{3}}}}
+	msig := transactions.MultisigSig{Version: 1, Threshold: 1, Subsigs: []transactions.MultisigSubsig{{Key: crypto.PublicKey{1}}, {Key: crypto.PublicKey{2}, Sig: crypto.Signature{3}}}}
 	appl := transactions.Transaction{
 		Type:   protocol.ApplicationCallTx,
 		Header: transactions.Header{Sender: a, Fee: basics.MicroAlgos{Raw: 1000}, FirstValid: 1, LastValid: 10, Note: []byte("n,]")},

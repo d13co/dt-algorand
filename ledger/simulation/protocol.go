@@ -284,6 +284,7 @@ var semanticParams = []string{
 	"Payouts", "Heartbeat", "AppSizeUpdates", "AllowZeroLocalAppRef",
 	"PerByteTxnSurcharge", "EnablePQSchemeFalcon1024", "CloseRequiresBaseMinBalance",
 	"AllowGroupedHeartbeats", "EnableSigSchemeFalcon512", "EnableSigSchemeEd25519", "EnableSigSchemeLogicSig",
+	"EnableSigSchemeMLDSA44", "EnableSigSchemeMLDSA65", "EnableSigSchemeMLDSA87",
 	"RequireLogicSigArgAccess", "DiscardFailedInnerClearStateDelta",
 }
 
