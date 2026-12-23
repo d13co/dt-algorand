@@ -9,6 +9,9 @@
 # (algod -v says x.y.z), and the package version comes from the v<x.y.z>-dt<n> tag at HEAD. A
 # build without one is <x.y.z>-dt<n>+dev<buildnumber.py>, where n is the last release on that base
 # (0 if none), so it sorts after that release and before the next.
+#
+# When config/version.go is ahead of that tag, the fork is based on upstream code that has no
+# stable release yet, and x.y.z is version.go's <major>.<minor>.0.
 
 if [ -z "${BUILDNUMBER}" ] || [ -z "${PKG_VERSION}" ]; then
     # The upstream release this is based on. d13co/dt-algorand doesn't carry upstream's tags.
@@ -22,8 +25,12 @@ if [ -z "${BUILDNUMBER}" ] || [ -z "${PKG_VERSION}" ]; then
     MAJOR_MINOR=$(BUILD_NUMBER=0 ./scripts/compute_build_number.sh -f)
     MAJOR_MINOR=${MAJOR_MINOR%.0}
     if [ "${BASE%.*}" != "${MAJOR_MINOR}" ]; then
-        echo "the nearest upstream release is ${BASE}, but config/version.go is ${MAJOR_MINOR}"
-        exit 1
+        if [ "$(printf '%s\n' "${BASE%.*}" "${MAJOR_MINOR}" | sort -V | tail -n 1)" != "${MAJOR_MINOR}" ]; then
+            echo "the nearest upstream release is ${BASE}, but config/version.go is ${MAJOR_MINOR}"
+            exit 1
+        fi
+        echo "config/version.go is ${MAJOR_MINOR}, ahead of the nearest upstream release, ${BASE}: using ${MAJOR_MINOR}.0"
+        BASE=${MAJOR_MINOR}.0
     fi
 fi
 if [ -z "${PKG_VERSION}" ]; then

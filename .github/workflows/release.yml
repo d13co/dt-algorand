@@ -8,7 +8,8 @@ name: release
 # restart on a new base), e.g. v5.0.4-dt3 then v5.0.5-dt4.
 # The .deb's version is the tag without the leading v, and the binaries report
 # the upstream version (algod -v says 5.0.2). build_deb.sh works both out from
-# git: the nearest upstream v*-stable tag and the dt tag at HEAD. The check
+# git: the nearest upstream v*-stable tag (or <major>.<minor>.0 of
+# config/version.go when that is ahead of it) and the dt tag at HEAD. The check
 # below fails if either disagrees with the tag, e.g. when v5.0.3-dt1 is tagged
 # before upstream's v5.0.3-stable is merged. Upstream's own tags
 # (v5.0.2-stable, ...) don't match.
