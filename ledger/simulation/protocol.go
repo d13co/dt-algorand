@@ -266,8 +266,8 @@ var semanticParams = []string{
 	"ForceNonParticipatingFeeSink", "SupportBecomeNonParticipatingTransactions", "PendingResidueRewards",
 	"Asset", "MaxAssetsPerAccount", "MaxAssetNameBytes", "MaxAssetUnitNameBytes", "MaxAssetURLBytes",
 	"SupportTxGroups", "MaxTxGroupSize", "SupportTransactionLeases", "FixTransactionLeases",
-	"LogicSigVersion", "LogicSigMaxSize", "MaxAbsoluteLogicSigProgramSize", "LogicSigMaxCost",
-	"LogicSigMsig", "LogicSigLMsig", "MaxAssetDecimals", "SupportRekeying", "EnforceAuthAddrSenderDiff",
+	"LogicSigVersion", "LogicSigMaxSize", "MaxAbsoluteLogicSigProgramSize", "MaxAbsoluteLogicSigArgsSize", "LogicSigMaxCost",
+	"LogicSigMsig", "LogicSigLMsig", "MaxAssetDecimals", "SupportRekeying", "EnforceAuthAddrSenderDiff", "DisallowFeeSinkSender",
 	"Application", "MaxAppArgs", "MaxAppTotalArgLen", "MaxAbsoluteTotalArgLen", "MaxAppProgramLen",
 	"MaxAppTotalProgramLen", "MaxExtraAppProgramPages", "MaxAbsoluteExtraProgramPages",
 	"MaxAppTxnAccounts", "MaxAppTxnForeignApps", "MaxAppTxnForeignAssets", "MaxAppTotalTxnReferences",
@@ -285,6 +285,7 @@ var semanticParams = []string{
 	"PerByteTxnSurcharge", "EnablePQSchemeFalcon1024", "CloseRequiresBaseMinBalance",
 	"AllowGroupedHeartbeats", "EnableSigSchemeFalcon512", "EnableSigSchemeEd25519", "EnableSigSchemeLogicSig",
 	"EnableSigSchemeMLDSA44", "EnableSigSchemeMLDSA65", "EnableSigSchemeMLDSA87",
+	"EnableSigSchemeSecp256k1", "EnableSigSchemeSecp256r1", "SigCostVersion", "PerSigOpBudgetSurcharge",
 	"RequireLogicSigArgAccess", "DiscardFailedInnerClearStateDelta",
 }
 

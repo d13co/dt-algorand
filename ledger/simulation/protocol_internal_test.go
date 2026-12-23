@@ -77,6 +77,9 @@ func TestProtocolReachable(t *testing.T) {
 		{protocol.ConsensusVFnet3, protocol.ConsensusV41, true},
 		{protocol.ConsensusV40, protocol.ConsensusVFnet5, true},
 		{protocol.ConsensusV40, protocol.ConsensusVFnet1, false},
+		{protocol.ConsensusVFnet5, protocol.ConsensusVFnet6, true},
+		{protocol.ConsensusV41, protocol.ConsensusVFnet6, true},
+		{protocol.ConsensusV42, protocol.ConsensusVFnet6, false},
 		{protocol.ConsensusV42, protocol.ConsensusFuture, false},
 	} {
 		require.Equal(t, tc.want, protocolReachable(tc.from, tc.to), "%s -> %s", tc.from, tc.to)
@@ -131,7 +134,7 @@ func TestValidateProtocol(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, protocol.ConsensusVFnet3, v)
 
-	for _, name := range []string{"", ProtocolLatest, "v42", "fnet5"} {
+	for _, name := range []string{"", ProtocolLatest, "v42", "fnet5", "fnet6"} {
 		require.NoError(t, validateProtocol(name, false), name)
 	}
 	for _, name := range []string{"bogus", "v99", "V42"} {

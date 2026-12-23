@@ -47,6 +47,10 @@ type QueryState struct {
 	cow      *roundCowState
 	proto    config.ConsensusParams
 	specials transactions.SpecialAddresses
+
+	// wellFormedProto is proto without DisallowFeeSinkSender, for the check of the call itself. The fee
+	// sink is the default sender of a query, and a call takes nothing from its sender.
+	wellFormedProto config.ConsensusParams
 }
 
 // NewQueryState returns a QueryState on the state of l after the round of prevHdr, whose account
@@ -86,9 +90,12 @@ func NewQueryState(l LedgerForCowBase, prevHdr, nextHdr bookkeeping.BlockHeader,
 	if ot.Overflowed {
 		return nil, fmt.Errorf("overflowed withdrawing the rewards of round %d", nextHdr.Round)
 	}
+	wellFormedProto := proto
+	wellFormedProto.DisallowFeeSinkSender = false
 	return &QueryState{
-		cow:   cow,
-		proto: proto,
+		cow:             cow,
+		proto:           proto,
+		wellFormedProto: wellFormedProto,
 		specials: transactions.SpecialAddresses{
 			FeeSink:     nextHdr.FeeSink,
 			RewardsPool: nextHdr.RewardsPool,
@@ -125,7 +132,7 @@ func (q *QueryState) Call(stxn transactions.SignedTxn, opts QueryCallOptions) (l
 	if txn.Type != protocol.ApplicationCallTx {
 		return nil, ErrQueryNotAppCall
 	}
-	if wfErr := txn.WellFormed(q.specials, q.proto); wfErr != nil {
+	if wfErr := txn.WellFormed(q.specials, q.wellFormedProto); wfErr != nil {
 		return nil, wfErr
 	}
 
