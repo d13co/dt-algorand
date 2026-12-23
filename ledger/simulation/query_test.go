@@ -767,6 +767,45 @@ func TestQueryFeeSinkSender(t *testing.T) {
 	}
 }
 
+// TestQueryFeeSinkSenderOverride: the fee sink is still the default sender of a round that runs under
+// a later protocol with DisallowFeeSinkSender.
+func TestQueryFeeSinkSenderOverride(t *testing.T) {
+	partitiontest.PartitionTest(t)
+	t.Parallel()
+
+	// The subtests need short names: the test ledger's genesis ID holds the test's name.
+	for name, from := range map[string]protocol.ConsensusVersion{
+		"v40": protocol.ConsensusV40, "v41": protocol.ConsensusV41, "fnet5": protocol.ConsensusVFnet5,
+	} {
+		for _, target := range []protocol.ConsensusVersion{protocol.ConsensusVFnet6, protocol.ConsensusFuture} {
+			t.Run(name+"_"+string(target), func(t *testing.T) {
+				t.Parallel()
+				require.False(t, config.Consensus[from].DisallowFeeSinkSender)
+				require.True(t, config.Consensus[target].DisallowFeeSinkSender)
+				env := simulationtesting.PrepareSimulatorTestAt(t, from)
+				defer env.Close()
+				sink := env.FeeSinkAccount.Addr
+
+				result, err := simulation.MakeSimulator(env.Ledger, true).Query(simulation.QueryRequest{
+					Program:  assemble(t, "#pragma version 10\ntxn Sender; log; int 1"),
+					Protocol: string(target),
+					Calls:    []simulation.QueryCall{{}},
+					Limits:   simulation.QueryLimitsFromConfig(env.Config),
+				})
+				require.NoError(t, err)
+				rr := result.Rounds[0]
+				require.Empty(t, rr.Error)
+				require.NotNil(t, rr.Protocol)
+				require.True(t, rr.Protocol.Applied)
+				require.Equal(t, from, rr.Protocol.From)
+				require.Equal(t, target, rr.Protocol.To)
+				require.Empty(t, rr.Calls[0].Error)
+				require.Equal(t, []string{string(sink[:])}, rr.Calls[0].Logs)
+			})
+		}
+	}
+}
+
 // TestQueryProtocolOverrideRejected: a protocol name the node does not know, or vFuture without
 // the developer API, fails the request; a protocol the round can't run under is the round's error.
 func TestQueryProtocolOverrideRejected(t *testing.T) {

@@ -48,9 +48,10 @@ func balanceGhost(accounts []basics.Address) string {
 
 // BenchmarkQueryVsSimulate runs 16 balanceGhost calls per op: through Simulate, as clients do (an
 // unsigned app create from the fee sink per call, each in a group of its own, with unnamed
-// resources, more logging and extra budget), and through Query.
+// resources, more logging and extra budget), and through Query. It runs at V43 because Simulate
+// refuses the fee sink as a sender under vFuture (DisallowFeeSinkSender).
 func BenchmarkQueryVsSimulate(b *testing.B) {
-	env := simulationtesting.PrepareSimulatorTest(b)
+	env := simulationtesting.PrepareSimulatorTestAt(b, protocol.ConsensusV43)
 	defer env.Close()
 	// 127 funded accounts, distinct so that every read is one.
 	accounts := make([]basics.Address, 127)
