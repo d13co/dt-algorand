@@ -10,7 +10,7 @@ replace github.com/algorand/go-algorand => ../..
 // it, which exports them from dt-algorand. This pins a release; move it when
 // the SDK is released again.
 // scripts/test_x_repo_types.sh compares with a local checkout instead.
-replace github.com/algorand/go-algorand-sdk/v2 => github.com/d13co/dt-go-algorand-sdk/v2 v2.14.0-dt.5.1.0.0
+replace github.com/algorand/go-algorand-sdk/v2 => github.com/d13co/dt-go-algorand-sdk/v2 v2.14.0-dt.7.1.2.0
 
 require (
 	github.com/algorand/go-algorand v0.0.0
