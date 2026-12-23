@@ -168,7 +168,7 @@ Request fields:
 |---|---|
 | `program` or `app-id` | exactly one: the approval program of an app each call creates, or a deployed app each call calls (NoOp) |
 | `clear-program`, `global-schema`, `local-schema` | for `program` only; the clear program defaults to `pushint 1` at the program's version (v3 or later; older programs must send one). Extra pages follow from the program's length |
-| `sender` | defaults to the fee sink of the queried round |
+| `sender` | defaults to the fee sink of the queried round, also under protocols that keep the fee sink from sending transactions (`DisallowFeeSinkSender`) |
 | `rounds` | rounds to query, 0 for the latest; defaults to the latest; at most `max-rounds` entries, duplicates included; a round after the latest is a 400 |
 | `protocol` | the protocol each round runs ([A later protocol at a past round](#a-later-protocol-at-a-past-round)); defaults to `latest`; `round` runs each round under the protocol it really had |
 | `budget` | opcode budget of each call, shared by the apps it calls; defaults to, and may be at most, `max-call-budget`. At a round before cost pooling (protocols before v30, with `protocol: round`) each program has the protocol's budget instead, as in simulate |

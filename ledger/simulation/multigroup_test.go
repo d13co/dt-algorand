@@ -564,7 +564,8 @@ func TestMultipleGroupsUnblamableVerifyFailure(t *testing.T) {
 	partitiontest.PartitionTest(t)
 	t.Parallel()
 
-	env := simulationtesting.PrepareSimulatorTest(t)
+	// Later protocols price LogicSig args instead of limiting them to the group's size pool.
+	env := simulationtesting.PrepareSimulatorTestAt(t, protocol.ConsensusV43)
 	defer env.Close()
 
 	proto := env.TxnInfo.CurrentProtocolParams()
@@ -597,7 +598,7 @@ func TestMultipleGroupsUnblamableVerifyFailure(t *testing.T) {
 		TxnGroups: [][]transactions.SignedTxn{{pay(0)}, {lsigTxn}, {pay(1)}},
 	})
 	requireGroupSucceeded(t, result, 0)
-	require.Contains(t, result.TxnGroups[1].FailureMessage, "more than the available size pool")
+	require.Contains(t, result.TxnGroups[1].FailureMessage, "bytes of LogicSig args, more than the available pool")
 	require.Nil(t, result.TxnGroups[1].FailedAt)
 	requireGroupSucceeded(t, result, 2)
 
@@ -606,7 +607,7 @@ func TestMultipleGroupsUnblamableVerifyFailure(t *testing.T) {
 	})
 	var invalid simulation.InvalidRequestError
 	require.ErrorAs(t, err, &invalid)
-	require.ErrorContains(t, err, "more than the available size pool")
+	require.ErrorContains(t, err, "bytes of LogicSig args, more than the available pool")
 }
 
 // TestMultipleGroupsInconsistentGroupIDs checks that a group with mixed Group IDs, which

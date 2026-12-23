@@ -12,7 +12,8 @@
 # git history, plus a fork revision: <x.y.z>-dt<n>. The binaries report the upstream version
 # (algod -v says x.y.z), and the package version comes from the v<x.y.z>-dt<n> tag at HEAD. A
 # build without one is <x.y.z>-dt<n>+dev<buildnumber.py>, where n is the last release on that base
-# (0 if none), so it sorts after that release and before the next.
+# (0 if none), so it sorts after that release and before the next. On upstream code without a
+# stable release yet, x.y.z is <major>.<minor>.0 from config/version.go.
 #
 # Set DEB_VERSION to pin the package version, e.g. to give every architecture the same dev
 # version, and NO_BUILD=1 to package the binaries of a previous build again. BUILDNUMBER

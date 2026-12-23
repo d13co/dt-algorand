@@ -831,7 +831,10 @@ func (cs *roundCowState) Move(from basics.Address, to basics.Address, amt basics
 // balance increase to risk a false positive suspension for absenteeism.
 func (cs *roundCowState) autoHeartbeat(before, after ledgercore.AccountData) ledgercore.AccountData {
 	// No need to adjust unless account is suspendable
-	if after.Status != basics.Online || !after.IncentiveEligible {
+	if after.Status != basics.Online {
+		return after
+	}
+	if !after.IncentiveEligible && !cs.proto.Payouts.SuspendIneligible {
 		return after
 	}
 
@@ -2046,7 +2049,7 @@ func (eval *BlockEvaluator) generateKnockOfflineAccountsList(participating []bas
 		LastProposed          basics.Round
 		LastHeartbeat         basics.Round
 		MicroAlgosWithRewards basics.MicroAlgos
-		IncentiveEligible     bool // currently unused below, but may be needed in the future
+		IncentiveEligible     bool
 	}
 	candidates := make(map[basics.Address]candidateData)
 	partAddrs := util.MakeSet(participating...)
@@ -2126,7 +2129,8 @@ func (eval *BlockEvaluator) generateKnockOfflineAccountsList(participating []bas
 			continue // no more room (don't break the loop, since we may have more expiries)
 		}
 
-		if acctData.Status == basics.Online && acctData.IncentiveEligible {
+		suspendable := acctData.IncentiveEligible || eval.proto.Payouts.SuspendIneligible
+		if acctData.Status == basics.Online && suspendable {
 			lastSeen := max(acctData.LastProposed, acctData.LastHeartbeat)
 			oad, lErr := eval.state.lookupAgreement(accountAddr)
 			if lErr != nil {
@@ -2259,7 +2263,7 @@ func (eval *BlockEvaluator) validateAbsentOnlineAccounts() error {
 		if acctData.MicroAlgos.IsZero() {
 			return fmt.Errorf("proposed absent account %v with zero algos", accountAddr)
 		}
-		if !acctData.IncentiveEligible {
+		if !acctData.IncentiveEligible && !eval.proto.Payouts.SuspendIneligible {
 			return fmt.Errorf("proposed absent account %v not IncentiveEligible", accountAddr)
 		}
 
@@ -2510,6 +2514,8 @@ func Eval(ctx context.Context, l LedgerForEvaluator, blk bookkeeping.Block, vali
 	}
 
 	base := eval.state.lookupParent.(*roundCowBase)
+	// validatorDone is txvalidator.done until the loop finds that channel closed, then nil.
+	validatorDone := txvalidator.done
 transactionGroupLoop:
 	for {
 		select {
@@ -2582,10 +2588,15 @@ transactionGroupLoop:
 			}
 		case <-ctx.Done():
 			return ledgercore.StateDelta{}, ctx.Err()
-		case doneErr, open := <-txvalidator.done:
+		case doneErr, open := <-validatorDone:
 			// if we're not validating, then `txvalidator.done` would be nil, in which case this case statement would never be executed.
 			if open && doneErr != nil {
 				return ledgercore.StateDelta{}, doneErr
+			}
+			if !open {
+				// A closed channel is always ready: selecting on it again would keep the loop
+				// from blocking while it waits for preloadedTxnsData.
+				validatorDone = nil
 			}
 		}
 	}

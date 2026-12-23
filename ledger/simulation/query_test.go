@@ -127,7 +127,7 @@ func u64(v uint64) string {
 }
 
 // TestQueryMatchesSimulate runs a ghost-like program through Simulate, as clients do (an app
-// create from the fee sink, unsigned, with unnamed resources and extra budget), and through Query:
+// create, unsigned, with unnamed resources and extra budget), and through Query:
 // the logs are the same.
 func TestQueryMatchesSimulate(t *testing.T) {
 	partitiontest.PartitionTest(t)
@@ -139,7 +139,7 @@ func TestQueryMatchesSimulate(t *testing.T) {
 
 	txn := f.env.TxnInfo.NewTxn(txntest.Txn{
 		Type:              protocol.ApplicationCallTx,
-		Sender:            f.env.FeeSinkAccount.Addr,
+		Sender:            f.env.Accounts[0].Addr, // vFuture refuses the fee sink, query's default, in simulate
 		Fee:               1_000_000,
 		ApprovalProgram:   f.ghost(),
 		ClearStateProgram: "#pragma version 10\nint 1",
@@ -281,7 +281,7 @@ done: int 1`, f.reader, relay)
 
 	txn := f.env.TxnInfo.NewTxn(txntest.Txn{
 		Type:              protocol.ApplicationCallTx,
-		Sender:            f.env.FeeSinkAccount.Addr,
+		Sender:            f.env.Accounts[0].Addr, // vFuture refuses the fee sink, query's default, in simulate
 		Fee:               1_000_000,
 		ApprovalProgram:   program,
 		ClearStateProgram: "#pragma version 13\nint 1",
@@ -716,6 +716,93 @@ func TestQueryProtocolOverride(t *testing.T) {
 		bothCalls := []simulation.NoteHit{{Group: 0, Path: simulation.TxnPath{0}}, {Group: 1, Path: simulation.TxnPath{0}}}
 		require.Equal(t, bothCalls, findNote(t, po, "block-incentive-fields").Hits, target)
 		require.Equal(t, bothCalls, findNote(t, po, "account-incentive-fields").Hits, target)
+	}
+}
+
+// TestQueryFeeSinkSender: the fee sink can send a query, by default or named, under protocols that keep
+// it from sending transactions (DisallowFeeSinkSender). Simulate follows the protocol and refuses it.
+func TestQueryFeeSinkSender(t *testing.T) {
+	partitiontest.PartitionTest(t)
+	t.Parallel()
+
+	for _, proto := range []protocol.ConsensusVersion{protocol.ConsensusVFnet5, protocol.ConsensusVFnet6, protocol.ConsensusFuture} {
+		t.Run(string(proto), func(t *testing.T) {
+			t.Parallel()
+			env := simulationtesting.PrepareSimulatorTestAt(t, proto)
+			defer env.Close()
+			s := simulation.MakeSimulator(env.Ledger, false)
+			sink := env.FeeSinkAccount.Addr
+
+			const source = "#pragma version 10\ntxn Sender; log; int 1"
+			for _, sender := range []basics.Address{{}, sink} {
+				result, err := s.Query(simulation.QueryRequest{
+					Program: assemble(t, source),
+					Sender:  sender,
+					Calls:   []simulation.QueryCall{{}},
+					Limits:  simulation.QueryLimitsFromConfig(env.Config),
+				})
+				require.NoError(t, err)
+				require.Empty(t, result.Rounds[0].Error)
+				require.Empty(t, result.Rounds[0].Calls[0].Error)
+				require.Equal(t, []string{string(sink[:])}, result.Rounds[0].Calls[0].Logs)
+			}
+
+			txn := env.TxnInfo.NewTxn(txntest.Txn{
+				Type:              protocol.ApplicationCallTx,
+				Sender:            sink,
+				ApprovalProgram:   source,
+				ClearStateProgram: "#pragma version 10\nint 1",
+			})
+			result, err := s.Simulate(simulation.Request{
+				TxnGroups:            [][]transactions.SignedTxn{{txn.SignedTxn()}},
+				AllowEmptySignatures: true,
+			})
+			require.NoError(t, err)
+			if config.Consensus[proto].DisallowFeeSinkSender {
+				require.Contains(t, result.TxnGroups[0].FailureMessage, "transaction from fee sink is invalid")
+			} else {
+				require.Empty(t, result.TxnGroups[0].FailureMessage)
+			}
+		})
+	}
+}
+
+// TestQueryFeeSinkSenderOverride: the fee sink is still the default sender of a round that runs under
+// a later protocol with DisallowFeeSinkSender.
+func TestQueryFeeSinkSenderOverride(t *testing.T) {
+	partitiontest.PartitionTest(t)
+	t.Parallel()
+
+	// The subtests need short names: the test ledger's genesis ID holds the test's name.
+	for name, from := range map[string]protocol.ConsensusVersion{
+		"v40": protocol.ConsensusV40, "v41": protocol.ConsensusV41, "fnet5": protocol.ConsensusVFnet5,
+	} {
+		for _, target := range []protocol.ConsensusVersion{protocol.ConsensusVFnet6, protocol.ConsensusFuture} {
+			t.Run(name+"_"+string(target), func(t *testing.T) {
+				t.Parallel()
+				require.False(t, config.Consensus[from].DisallowFeeSinkSender)
+				require.True(t, config.Consensus[target].DisallowFeeSinkSender)
+				env := simulationtesting.PrepareSimulatorTestAt(t, from)
+				defer env.Close()
+				sink := env.FeeSinkAccount.Addr
+
+				result, err := simulation.MakeSimulator(env.Ledger, true).Query(simulation.QueryRequest{
+					Program:  assemble(t, "#pragma version 10\ntxn Sender; log; int 1"),
+					Protocol: string(target),
+					Calls:    []simulation.QueryCall{{}},
+					Limits:   simulation.QueryLimitsFromConfig(env.Config),
+				})
+				require.NoError(t, err)
+				rr := result.Rounds[0]
+				require.Empty(t, rr.Error)
+				require.NotNil(t, rr.Protocol)
+				require.True(t, rr.Protocol.Applied)
+				require.Equal(t, from, rr.Protocol.From)
+				require.Equal(t, target, rr.Protocol.To)
+				require.Empty(t, rr.Calls[0].Error)
+				require.Equal(t, []string{string(sink[:])}, rr.Calls[0].Logs)
+			})
+		}
 	}
 }
 
